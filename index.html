@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aplikasi Absensi Online (Supabase)</title>
+    <!-- Memuat Tailwind CSS untuk styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Memuat Google Fonts (Inter) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Icon untuk tombol -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- MEMUAT SUPABASE SDK -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        /* Menggunakan font Inter sebagai default */
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        /* Custom scrollbar style */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #888;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #555;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 text-gray-800">
+
+    <!-- Kontainer utama aplikasi -->
+    <div id="app" class="min-h-screen flex flex-col items-center justify-center p-4">
+
+        <!-- Halaman Login -->
+        <div id="login-page" class="w-full max-w-md">
+            <div class="bg-white shadow-lg rounded-xl p-8 text-center">
+                <h1 class="text-3xl font-bold text-indigo-600 mb-2">Selamat Datang!</h1>
+                <p class="text-gray-500 mb-6">Silakan masukkan kata sandi dan pilih peran Anda.</p>
+                
+                <!-- Kolom Password -->
+                <div class="mb-4 text-left">
+                    <label for="password-input" class="block text-sm font-medium text-gray-700">Password</label>
+                    <input type="password" id="password-input" placeholder="Masukkan 'user' atau 'admin'" class="mt-1 block w-full px-3 py-2 bg-white border border-gray-300 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm">
+                    <p id="login-error" class="text-red-500 text-sm mt-1 h-5"></p> <!-- Tempat untuk pesan error -->
+                </div>
+
+                <div class="space-y-4">
+                    <button id="user-login-button" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 px-4 rounded-lg transition-transform transform hover:scale-105 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-opacity-50">
+                        <i class="fas fa-user mr-2"></i> Masuk sebagai User
+                    </button>
+                    <button id="admin-login-button" class="w-full bg-gray-700 hover:bg-gray-800 text-white font-bold py-3 px-4 rounded-lg transition-transform transform hover:scale-105 focus:outline-none focus:ring-2 focus:ring-gray-500 focus:ring-opacity-50">
+                        <i class="fas fa-user-shield mr-2"></i> Masuk sebagai Admin
+                    </button>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- Halaman Absensi (Awalnya tersembunyi) -->
+        <div id="attendance-page" class="hidden w-full max-w-4xl">
+            <header class="flex justify-between items-center mb-6">
+                <h1 class="text-3xl font-bold text-indigo-600">Aplikasi Absensi Online</h1>
+                <button id="logout-button" class="bg-red-500 hover:bg-red-600 text-white font-semibold py-2 px-4 rounded-lg transition duration-300 ease-in-out">
+                    <i class="fas fa-sign-out-alt mr-2"></i> Keluar
+                </button>
+            </header>
+            
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <!-- Kolom Form Input -->
+                <div id="form-column" class="lg:col-span-1">
+                    <div class="bg-white shadow-lg rounded-xl p-6">
+                        <h2 class="text-xl font-bold mb-4 border-b pb-2">Isi Absensi</h2>
+                        <form id="attendance-form" class="space-y-4">
+                            <div>
+                                <label for="nama" class="block text-sm font-medium text-gray-700">Nama Lengkap</label>
+                                <input type="text" id="nama" name="nama" required class="mt-1 block w-full px-3 py-2 bg-white border border-gray-300 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm">
+                            </div>
+                            <div>
+                                <label for="kelas" class="block text-sm font-medium text-gray-700">Kelas</label>
+                                <input type="text" id="kelas" name="kelas" required class="mt-1 block w-full px-3 py-2 bg-white border border-gray-300 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm">
+                            </div>
+                            <div>
+                                <label for="no-absen" class="block text-sm font-medium text-gray-700">Nomor Absen</Ganti>
+                                <input type="number" id="no-absen" name="no-absen" required class="mt-1 block w-full px-3 py-2 bg-white border border-gray-300 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm">
+                            </div>
+                            <div>
+                                <label for="status-baca" class="block text-sm font-medium text-gray-700">Status Membaca</label>
+                                <select id="status-baca" name="status-baca" class="mt-1 block w-full pl-3 pr-10 py-2 text-base border-gray-300 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm rounded-md">
+                                    <option>Sudah Membaca</option>
+                                    <option>Belum Membaca</option>
+                                </select>
+                            </div>
+                            <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2 px-4 rounded-lg transition-transform transform hover:scale-105">
+                                <i class="fas fa-paper-plane mr-2"></i> Kirim Absensi
+                            </button>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Kolom Daftar Absensi -->
+                <div id="list-column" class="lg:col-span-2">
+                    <div class="bg-white shadow-lg rounded-xl p-6">
+                        <h2 class="text-xl font-bold mb-4 border-b pb-2">Daftar Kehadiran</h2>
+                        <div id="attendance-list-container" class="space-y-3 max-h-[60vh] overflow-y-auto pr-2">
+                           <!-- Data absensi akan ditampilkan di sini -->
+                           <p id="loading-indicator" class="text-center text-gray-500 py-4">Memuat data...</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Script Utama Aplikasi -->
+    <script>
+        // ========================================================================
+        // === MASUKKAN DETAIL SUPABASE ANDA DI SINI ===
+        // ========================================================================
+        const SUPABASE_URL = 'https://celyvgrrxgwxyoeqwrpy.supabase.co'; // Ganti dengan URL Proyek Anda
+        const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNlbHl2Z3JyeGd3eHlvZXF3cnB5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjI5MTA0MzIsImV4cCI6MjA3ODQ4NjQzMn0.r6NaSiOli8_XeYO1froBxVNTe-f1EIMbaFKY8lyK_LU'; // Ganti dengan Kunci API 'anon' Anda
+        // ========================================================================
+
+        // Inisialisasi Klien Supabase
+        let supabase = null;
+        if (SUPABASE_URL !== 'YOUR_SUPABASE_URL' && SUPABASE_ANON_KEY !== 'YOUR_SUPABASE_ANON_KEY') {
+            supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+        } else {
+            console.error("Harap masukkan URL dan Kunci Anon Supabase Anda.");
+            alert("Koneksi Supabase belum diatur. Harap edit file index.html.");
+        }
+
+        // Variabel global
+        let userRole = null; // 'User' atau 'Admin'
+        let attendanceSubscription = null; // Untuk listener real-time Supabase
+
+        // Referensi elemen DOM
+        const loginPage = document.getElementById('login-page');
+        const attendancePage = document.getElementById('attendance-page');
+        const userLoginButton = document.getElementById('user-login-button');
+        const adminLoginButton = document.getElementById('admin-login-button');
+        const passwordInput = document.getElementById('password-input');
+        const loginError = document.getElementById('login-error');
+        const logoutButton = document.getElementById('logout-button');
+        const attendanceForm = document.getElementById('attendance-form');
+        const attendanceListContainer = document.getElementById('attendance-list-container');
+        const loadingIndicator = document.getElementById('loading-indicator');
+        const formColumn = document.getElementById('form-column');
+        const listColumn = document.getElementById('list-column');
+
+        // Fungsi untuk menampilkan halaman
+        const showPage = (page) => {
+            loginPage.classList.add('hidden');
+            attendancePage.classList.add('hidden');
+            page.classList.remove('hidden');
+        };
+
+        // Fungsi untuk menyesuaikan UI berdasarkan peran
+        const configureUIForRole = (role) => {
+            if (role === 'Admin') {
+                formColumn.classList.add('hidden');
+                listColumn.classList.remove('lg:col-span-2');
+                listColumn.classList.add('lg:col-span-3');
+            } else {
+                formColumn.classList.remove('hidden');
+                listColumn.classList.add('lg:col-span-2');
+                listColumn.classList.remove('lg:col-span-3');
+            }
+        };
+
+        // --- Logika Login (tanpa Auth, hanya UI) ---
+        
+        userLoginButton.addEventListener('click', () => {
+            const password = passwordInput.value;
+            if (password === 'user') {
+                userRole = 'User';
+                loginError.textContent = '';
+                showPage(attendancePage);
+                configureUIForRole(userRole);
+                fetchAndRenderAttendance(); // Ambil data saat login
+                listenForAttendance(); // Mulai mendengarkan perubahan
+            } else {
+                loginError.textContent = 'Password salah!';
+            }
+        });
+
+        adminLoginButton.addEventListener('click', () => {
+            const password = passwordInput.value;
+            if (password === 'admin') {
+                userRole = 'Admin';
+                loginError.textContent = '';
+                showPage(attendancePage);
+                configureUIForRole(userRole);
+                fetchAndRenderAttendance(); // Ambil data saat login
+                listenForAttendance(); // Mulai mendengarkan perubahan
+            } else {
+                loginError.textContent = 'Password salah!';
+            }
+        });
+
+        // Event listener untuk tombol logout
+        logoutButton.addEventListener('click', () => {
+            userRole = null;
+            passwordInput.value = '';
+            loginError.textContent = '';
+            showPage(loginPage);
+            
+            // Hentikan langganan real-time saat logout
+            if (attendanceSubscription) {
+                supabase.removeChannel(attendanceSubscription);
+                attendanceSubscription = null;
+            }
+        });
+        
+        // --- Logika Database Supabase ---
+
+        // Fungsi untuk menambahkan absensi ke Supabase
+        const addAttendance = async (event) => {
+            event.preventDefault();
+
+            const nama = attendanceForm.nama.value.trim();
+            const kelas = attendanceForm.kelas.value.trim();
+            const noAbsen = attendanceForm['no-absen'].value;
+            const statusBaca = attendanceForm['status-baca'].value;
+            
+            if (nama && kelas && noAbsen && supabase) {
+                try {
+                    const { error } = await supabase
+                        .from('attendance')
+                        .insert({ 
+                            nama: nama, 
+                            kelas: kelas, 
+                            no_absen: Number(noAbsen), // Gunakan snake_case
+                            status_baca: statusBaca   // Gunakan snake_case
+                        });
+
+                    if (error) throw error;
+                    
+                    attendanceForm.reset();
+                } catch (error) {
+                    console.error("Error menambahkan dokumen: ", error.message);
+                }
+            }
+        };
+
+        attendanceForm.addEventListener('submit', addAttendance);
+
+        // Fungsi untuk mengambil dan merender data awal
+        const fetchAndRenderAttendance = async () => {
+            if (!supabase) return;
+            loadingIndicator.style.display = 'block';
+
+            try {
+                const { data, error } = await supabase
+                    .from('attendance')
+                    .select('*')
+                    .order('no_absen', { ascending: true }); // Langsung urutkan dari DB
+
+                if (error) throw error;
+
+                // Ubah snake_case (dari DB) ke camelCase (untuk render)
+                const attendanceList = data.map(item => ({
+                    id: item.id,
+                    nama: item.nama,
+                    kelas: item.kelas,
+                    noAbsen: item.no_absen, // Mapping
+                    statusBaca: item.status_baca, // Mapping
+                }));
+
+                renderAttendanceList(attendanceList);
+
+            } catch (error) {
+                console.error("Error mendapatkan data:", error.message);
+                loadingIndicator.innerText = "Gagal memuat data.";
+            } finally {
+                loadingIndicator.style.display = 'none';
+            }
+        };
+
+        // Fungsi untuk mendengarkan perubahan data absensi (Real-time)
+        function listenForAttendance() {
+            if (!supabase) return;
+
+            attendanceSubscription = supabase.channel('attendance-channel')
+                .on(
+                    'postgres_changes',
+                    { event: '*', schema: 'public', table: 'attendance' },
+                    (payload) => {
+                        console.log('Perubahan terdeteksi!', payload);
+                        // Cara paling sederhana: ambil ulang semua data saat ada perubahan
+                        fetchAndRenderAttendance();
+                    }
+                )
+                .subscribe();
+        }
+
+        // Fungsi untuk merender daftar absensi ke halaman
+        function renderAttendanceList(list) {
+            attendanceListContainer.innerHTML = ''; // Kosongkan daftar
+            if (list.length === 0) {
+                 attendanceListContainer.innerHTML = `<p class="text-center text-gray-500 py-4">Belum ada data absensi.</p>`;
+                 return;
+            }
+
+            list.forEach(item => {
+                const card = document.createElement('div');
+                card.className = 'bg-gray-50 p-4 rounded-lg shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 transition-all duration-300 hover:shadow-md hover:bg-gray-100';
+
+                const statusColor = item.statusBaca === 'Sudah Membaca' ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800';
+                const buttonText = item.statusBaca === 'Sudah Membaca' ? 'Tandai Belum' : 'Tandai Sudah';
+
+                // Gunakan properti camelCase (noAbsen, statusBaca) yang sudah kita mapping
+                card.innerHTML = `
+                    <div class="flex-grow">
+                        <p class="font-bold text-lg">${item.noAbsen}. ${item.nama}</p>
+                        <p class="text-sm text-gray-600">Kelas: ${item.kelas}</p>
+                    </div>
+                    <div class="flex items-center gap-3 flex-shrink-0">
+                        <span class="text-xs font-semibold inline-block py-1 px-3 rounded-full ${statusColor}">
+                            ${item.statusBaca}
+                        </span>
+                        <button data-id="${item.id}" data-status="${item.statusBaca}" class="toggle-status-button text-sm bg-blue-500 hover:bg-blue-600 text-white py-1 px-3 rounded-md transition-colors">${buttonText}</button>
+                        <button data-id="${item.id}" class="delete-button text-red-500 hover:text-red-700 transition-colors"><i class="fas fa-trash-alt fa-lg"></i></button>
+                    </div>
+                `;
+                attendanceListContainer.appendChild(card);
+            });
+        }
+        
+        // Event delegation untuk tombol hapus dan toggle status
+        attendanceListContainer.addEventListener('click', async (e) => {
+            if (!supabase) return;
+            const target = e.target.closest('button');
+            if (!target) return;
+
+            const docId = target.dataset.id;
+
+            // Aksi untuk tombol hapus
+            if (target.classList.contains('delete-button')) {
+                 try {
+                     const { error } = await supabase
+                        .from('attendance')
+                        .delete()
+                        .match({ id: docId });
+                    if (error) throw error;
+                 } catch (error) {
+                     console.error("Error menghapus dokumen:", error.message);
+                 }
+            }
+
+            // Aksi untuk tombol toggle status
+            if (target.classList.contains('toggle-status-button')) {
+                const currentStatus = target.dataset.status;
+                const newStatus = currentStatus === 'Sudah Membaca' ? 'Belum Membaca' : 'Sudah Membaca';
+                try {
+                    const { error } = await supabase
+                        .from('attendance')
+                        .update({ status_baca: newStatus }) // Kirim snake_case ke DB
+                        .match({ id: docId });
+                    if (error) throw error;
+                } catch (error) {
+                    console.error("Error memperbarui dokumen:", error.message);
+                }
+            }
+        });
+    </script>
+</body>
+</html>
